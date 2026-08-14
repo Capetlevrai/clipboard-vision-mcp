@@ -139,6 +139,50 @@ The model id is read once at startup from `GROQ_VISION_MODEL`, defaulting to `qw
 
 Useful when Groq retires a model — as happened to `meta-llama/llama-4-scout-17b-16e-instruct` on 2026-06-17. Pick any vision model from https://console.groq.com/docs/models; no code change required. The older `VISION_MODEL` name still works as a fallback.
 
+#### Fallback chain (recommended)
+
+Instead of a single model, set `GROQ_VISION_MODELS` to a **comma-separated list**
+tried in order. If a model is rate-limited (HTTP 429), down (5xx) or times out,
+the next one is attempted, so vision keeps working while one provider is on
+cooldown. All models failing raises a clear error listing the tried models.
+
+```json
+"environment": {
+  "GROQ_API_KEY": "gsk_your_key_here",
+  "GROQ_VISION_MODELS": "qwen/qwen3.6-27b,meta-llama/llama-4-maverick-17b-128e-instruct"
+}
+```
+
+When `GROQ_VISION_MODELS` is unset or empty, the server falls back to the
+single `GROQ_VISION_MODEL` (backward compatible).
+
+#### OpenAI-compatible client
+
+The server talks to any **OpenAI-compatible** endpoint through a plain HTTP
+client (no Groq SDK dependency). Endpoint and key are read from the
+environment:
+
+- `GROQ_API_KEY` (or `OPENAI_API_KEY`) — API key.
+- `GROQ_BASE_URL` (or `OPENAI_BASE_URL`) — base URL, defaults to
+  `https://api.groq.com/openai/v1` (Groq cloud).
+
+Pointing at a **local router** (e.g. FreeLLMAPI on `127.0.0.1:3001`) requires
+no code change:
+
+```json
+"environment": {
+  "GROQ_BASE_URL": "http://127.0.0.1:3001/v1",
+  "GROQ_API_KEY": "your_local_router_key",
+  "GROQ_VISION_MODELS": "qwen3.6-27b,llama-4-maverick,gemini-3.6-flash"
+}
+```
+
+Vision models behind a local aggregator usually sit behind different providers
+with **independent quotas** — a model on cooldown (429) or down (502) is
+skipped for the next one, which is exactly what the fallback chain above does.
+
+
+
 ### 5. ⚠️ Opencode keybindings for pasting images (Alt+V)
 
 Two important facts about opencode (these are easy to get wrong):
